@@ -65,6 +65,14 @@ bool sft_packet_is_video(const sft_packet_header *h)
            (h->flags & (SFT_FLAG_AUDIO | SFT_FLAG_STATUS)) == 0u;
 }
 
+bool sft_header_is_keepalive(const sft_packet_header *h)
+{
+    /* The console sends a bare header (no flags, no payload) to check that a
+     * viewer is reading, e.g. while switching from HOME to a game. */
+    return h != NULL && h->magic == SFT_MAGIC && h->version == SFT_PROTOCOL_VERSION &&
+           h->flags == 0u && h->length == 0u;
+}
+
 int sft_validate_header(const sft_packet_header *h)
 {
     if (h == NULL) return -1;
@@ -180,10 +188,16 @@ int sft_read_packet(
     if (header == NULL || payload == NULL || payload_size == NULL) return -1;
 
     uint8_t raw[SFT_HEADER_SIZE];
-    uint64_t header_begin = monotonic_us();
-    ssize_t got = read_exact_interruptible(fd, running, raw, sizeof(raw), true);
-    uint64_t header_end = monotonic_us();
-    if (got <= 0) return (int)got;
+    uint64_t header_begin;
+    uint64_t header_end;
+    ssize_t got;
+    do {
+        header_begin = monotonic_us();
+        got = read_exact_interruptible(fd, running, raw, sizeof(raw), true);
+        header_end = monotonic_us();
+        if (got <= 0) return (int)got;
+        if (sft_parse_header(raw, header) != 0) break;
+    } while (sft_header_is_keepalive(header));
 
     if (sft_parse_header(raw, header) != 0 || sft_validate_header(header) != 0) {
         LOGF("[sft-proto] invalid header magic=0x%08x version=%u flags=0x%04x "

@@ -50,6 +50,7 @@ int sft_parse_header(
 );
 
 /* Validate header semantics and payload bounds. Returns 0 on success. */
+bool sft_header_is_keepalive(const sft_packet_header *h);
 int sft_validate_header(const sft_packet_header *header);
 
 /*

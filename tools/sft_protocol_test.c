@@ -57,6 +57,13 @@ int main(void)
     h = hdr(SFT_FLAG_AUDIO | SFT_FLAG_CROP, 48000, 2, 4096);
     assert_case(sft_validate_header(&h) != 0, "crop audio rejected");
 
+    h = hdr(0, 0, 0, 0);
+    assert_case(sft_header_is_keepalive(&h), "empty header is a keepalive");
+    h = hdr(SFT_FLAG_INPUT, 0, 0, 0);
+    assert_case(sft_header_is_keepalive(&h), "empty header with INPUT is a keepalive");
+    h = hdr(SFT_FLAG_AUDIO, 48000, 2, 0);
+    assert_case(!sft_header_is_keepalive(&h), "empty audio is not a keepalive");
+
     h = hdr(SFT_FLAG_VIDEO | 0x100u, 1280, 720, 2000);
     assert_case(sft_validate_header(&h) != 0, "unknown future flag rejected");
 

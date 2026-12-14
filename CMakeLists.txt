@@ -158,6 +158,10 @@ if(SYSDVR_BUILD_WEBOS)
         SYSDVR_APP_VERSION="${PROJECT_VERSION}-beta"
     )
 
+    if(SYSDVR_WEBOS4)
+        target_compile_definitions(sysdvr-webos PRIVATE SYSDVR_WEBOS4=1)
+    endif()
+
     if(SYSDVR_NDL_INIT_ONE_ARG)
         target_compile_definitions(sysdvr-webos PRIVATE
             SYSDVR_NDL_INIT_ONE_ARG=1

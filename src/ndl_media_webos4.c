@@ -40,15 +40,7 @@ static void read_machine_name(char *name, size_t size)
     name[strcspn(name, "\r\n")] = '\0';
 }
 
-/* On Realtek k3lp/k5lp the developer-mode jail omits /dev/rtkmem, and the
- * first DirectVideoPlay then segfaults inside libkadaptor (new_flow). */
-static bool realtek_jail_broken(const char *machine)
-{
-    if (strncmp(machine, "k3lp", 4) != 0 && strncmp(machine, "k5lp", 4) != 0) {
-        return false;
-    }
-    return access("/dev/rtkmem", R_OK) != 0;
-}
+
 
 ndl_media *ndl_media_create(const char *app_id)
 {
@@ -65,13 +57,6 @@ ndl_media *ndl_media_create(const char *app_id)
     read_machine_name(machine, sizeof(machine));
     LOGF("[ndl4] machine=%s rtkmem=%s\n", machine,
          access("/dev/rtkmem", R_OK) == 0 ? "ok" : "missing");
-    if (realtek_jail_broken(machine)) {
-        LOGF("[ndl4] /dev/rtkmem missing in app jail; NDL video unusable on %s\n", machine);
-        pthread_mutex_destroy(&p->feed_lock);
-        free(p);
-        return NULL;
-    }
-
     if (NDL_DirectMediaInit(app_id, resource_released) != 0) {
         LOGF("[ndl4] init failed: %s\n", NDL_DirectMediaGetError());
         pthread_mutex_destroy(&p->feed_lock);

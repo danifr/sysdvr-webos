@@ -2,6 +2,7 @@
 #include "sysdvr/log.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define SFT_AUDIO_PACKET_KEEP_MS 80u
@@ -23,6 +24,15 @@ bool sft_audio_open(sft_audio *a)
     if (a == NULL) return false;
     memset(a, 0, sizeof(*a));
 
+#if defined(SYSDVR_WEBOS4)
+    /* SDL's webOS audio driver goes through libkadaptor's flow manager,
+     * which segfaults on Realtek k3lp/k5lp in the developer-mode jail. */
+    if (getenv("SDL_AUDIODRIVER") == NULL) {
+        setenv("SDL_AUDIODRIVER", "pulseaudio", 1);
+    }
+#endif
+    LOGF("[sft-audio] opening SDL audio driver=%s\n",
+         getenv("SDL_AUDIODRIVER") ? getenv("SDL_AUDIODRIVER") : "default");
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
         LOGF("[sft-audio] SDL audio init failed: %s\n", SDL_GetError());
         a->failed = true;
