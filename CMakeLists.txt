@@ -8,6 +8,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 option(SYSDVR_BUILD_HOST_TEST "Build Linux protocol smoke test" ON)
 option(SYSDVR_BUILD_WEBOS "Build native webOS client" OFF)
+option(SYSDVR_WEBOS4 "Target webOS 3.5-4.x (NDL DirectMedia API 1)" OFF)
 
 add_library(sysdvr_core STATIC
     src/net.c
@@ -82,15 +83,25 @@ if(SYSDVR_BUILD_WEBOS)
     # NDL DirectMedia API 2 headers in older toolchains declared Init(app_id,
     # callback); current webos-userland correctly declares Init(app_id). Detect
     # the declaration at configure time so both developer toolchains build.
+    if(SYSDVR_WEBOS4)
+        set(SYSDVR_NDL_API_VERSION 1)
+        set(SYSDVR_NDL_SOURCE src/ndl_media_webos4.c)
+    else()
+        set(SYSDVR_NDL_API_VERSION 2)
+        set(SYSDVR_NDL_SOURCE src/ndl_media.c)
+    endif()
+
     include(CheckCSourceCompiles)
     set(_SYSDVR_OLD_TRY_COMPILE_TARGET_TYPE "${CMAKE_TRY_COMPILE_TARGET_TYPE}")
     set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
     set(CMAKE_REQUIRED_INCLUDES "${NDL_INCLUDE_DIRS}")
     set(CMAKE_REQUIRED_DEFINITIONS "-DNDL_DIRECTMEDIA_API_VERSION=2")
+    if(NOT SYSDVR_WEBOS4)
     check_c_source_compiles(
         "#include <NDL_directmedia.h>\nint main(void) { return NDL_DirectMediaInit(\"io.github.laurorual.sysdvrwebos.client\"); }"
         SYSDVR_NDL_INIT_ONE_ARG
     )
+    endif()
     unset(CMAKE_REQUIRED_INCLUDES)
     unset(CMAKE_REQUIRED_DEFINITIONS)
     if(_SYSDVR_OLD_TRY_COMPILE_TARGET_TYPE)
@@ -120,7 +131,7 @@ if(SYSDVR_BUILD_WEBOS)
         src/sft_audio.c
         src/sft_discovery.c
         src/sft_protocol.c
-        src/ndl_media.c
+        ${SYSDVR_NDL_SOURCE}
         src/sdl_shell.c
         src/ui.c
     )
@@ -142,7 +153,7 @@ if(SYSDVR_BUILD_WEBOS)
     )
 
     target_compile_definitions(sysdvr-webos PRIVATE
-        NDL_DIRECTMEDIA_API_VERSION=2
+        NDL_DIRECTMEDIA_API_VERSION=${SYSDVR_NDL_API_VERSION}
         _POSIX_C_SOURCE=200809L
         SYSDVR_APP_VERSION="${PROJECT_VERSION}-beta"
     )
